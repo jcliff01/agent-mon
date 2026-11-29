@@ -3,7 +3,7 @@
 ## 1.0.0
 
 - **Dashboard connects by itself:** open the server's address, paste the read-only key, pick an agent, and it updates every 5 seconds. The key is kept only for that browser tab. Finesse integrations can still call `window.AgentMon.render(samples)`.
-- **Ready-to-run downloads** for Windows, macOS and Linux on each release, with SHA-256 checksums. No .NET install needed.
+- **Ready-to-run downloads** for Windows (x64 and ARM), macOS (Apple silicon and Intel, built and signed on a Mac so they open) and Linux (x64 and ARM), with SHA-256 checksums. No .NET install needed.
 - **Docker image** for the server.
 - Collector tests all targets at the same time, so one slow system doesn't delay the others.
 - New setting `AGENTMON_INTERVAL_SECONDS` (1 to 300; default 5).

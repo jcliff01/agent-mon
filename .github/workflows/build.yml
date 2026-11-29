@@ -29,25 +29,30 @@ jobs:
         run: node --check gadget/monitor.js
 
   package:
-    # Builds one release download the way the Release workflow does, and checks the dashboard is included.
-    runs-on: ubuntu-latest
+    # Builds a release download the way the Release workflow does, on each system, and checks it starts.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, rid: linux-x64, exe: "" }
+          - { os: windows-latest, rid: win-x64, exe: ".exe" }
+          - { os: macos-latest, rid: osx-arm64, exe: "" }
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - name: Build a single-file download
-        run: |
-          for app in server/AgentMon.Server collector/AgentMon.Collector; do
-            dotnet publish "$app" -c Release -r linux-x64 --self-contained true \
-              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o out
-          done
-          ls -la out out/dashboard
-          test -x out/AgentMon.Server && test -x out/AgentMon.Collector && test -f out/dashboard/index.html
+      - name: Build the download
+        shell: bash
+        run: .github/package.sh ${{ matrix.rid }} check dist
       - name: Start it and check the health endpoint and dashboard
+        shell: bash
         run: |
+          dir=$(mktemp -d)
+          unzip -q dist/agent-mon-check-${{ matrix.rid }}.zip -d "$dir"
           export AGENTMON_API_KEY=$(openssl rand -hex 32)
-          ./out/AgentMon.Server &
-          sleep 5
-          curl -fsS http://127.0.0.1:5088/healthz
+          "$dir/agent-mon-check-${{ matrix.rid }}/AgentMon.Server${{ matrix.exe }}" &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:5088/healthz && break; sleep 1; done
           curl -fsS http://127.0.0.1:5088/dashboard/ | grep -q "Agent Mon"
+          kill %1

@@ -14,7 +14,16 @@ Agent Mon checks whether a contact-center agent's computer can reach the systems
 
 ## Quick start (downloads, no .NET needed)
 
-1. Download the zip for your system from the [latest release](https://github.com/jcliff01/agent-mon/releases/latest): `win-x64` (Windows), `osx-arm64` (Apple silicon Mac), `osx-x64` (Intel Mac) or `linux-x64`. Unzip it.
+1. Download the zip for your system from the [latest release](https://github.com/jcliff01/agent-mon/releases/latest) and unzip it:
+
+   | System | Zip |
+   | --- | --- |
+   | Windows (most PCs) | `win-x64` |
+   | Windows on ARM (Surface Pro X, Copilot+ PCs) | `win-arm64` |
+   | Mac with Apple silicon (M1 or later) | `osx-arm64` |
+   | Intel Mac | `osx-x64` |
+   | Linux | `linux-x64`, or `linux-arm64` for ARM such as Raspberry Pi |
+
 2. Open a terminal in the unzipped folder and make two secret keys (step 3 below).
 3. Start the server: `./AgentMon.Server` (on Windows: `.\AgentMon.Server.exe`).
 4. In a second terminal, set the write key and targets (step 5 below), then start the collector: `./AgentMon.Collector` (Windows: `.\AgentMon.Collector.exe`).

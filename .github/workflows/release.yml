@@ -1,0 +1,63 @@
+name: Release
+
+# Push a tag such as v1.0.0 to test, build and publish ready-to-run downloads for Windows, macOS and
+# Linux. The tag must match <Version> in Directory.Build.props, without the leading "v".
+# macOS downloads are built on a Mac: Apple silicon only runs signed programs, and .NET signs them there.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64 }
+          - { os: windows-latest, rid: win-arm64 }
+          - { os: macos-latest, rid: osx-arm64 }
+          - { os: macos-latest, rid: osx-x64 }
+          - { os: ubuntu-latest, rid: linux-x64 }
+          - { os: ubuntu-latest, rid: linux-arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Check the tag matches the version
+        shell: bash
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' Directory.Build.props)
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "Tag $GITHUB_REF_NAME doesn't match version $version"; exit 1; }
+      - name: Run the tests
+        run: dotnet test tests/AgentMon.Tests -c Release
+      - name: Build the download
+        shell: bash
+        run: .github/package.sh ${{ matrix.rid }} "$GITHUB_REF_NAME" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.rid }}
+          path: dist/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: (cd dist && sha256sum *.zip > SHA256SUMS.txt && ls -la)
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --repo "$GITHUB_REPOSITORY"
+          --verify-tag
+          --title "Agent Mon $GITHUB_REF_NAME"
+          --notes "Download the zip for your system under Assets: win (Windows), osx-arm64 (Apple silicon Mac), osx-x64 (Intel Mac) or linux. Each holds the server, the collector and the dashboard; nothing else to install. See CHANGELOG.md for what changed."
